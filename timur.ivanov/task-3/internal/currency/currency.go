@@ -31,43 +31,58 @@ type Currency struct {
 }
 
 func (c *Currency) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
-	var raw struct {
-		NumCode  string `xml:"NumCode"`
-		CharCode string `xml:"CharCode"`
-		Value    string `xml:"Value"`
-	}
+	*c = Currency{}
 
-	if err := decoder.DecodeElement(&raw, &start); err != nil {
-		return fmt.Errorf("error decoding currency element: %w", err)
-	}
-
-	numCode := 0
-
-	if s := strings.TrimSpace(raw.NumCode); s != "" {
-		n, err := strconv.Atoi(s)
+	for {
+		tok, err := decoder.Token()
 		if err != nil {
-			return fmt.Errorf("wrong NumCode %q: %w", raw.NumCode, err)
+			return fmt.Errorf("error reading token: %w", err)
 		}
 
-		numCode = n
-	}
-
-	value := 0.0
-
-	if s := strings.ReplaceAll(strings.TrimSpace(raw.Value), ",", "."); s != "" {
-		v, err := strconv.ParseFloat(s, 64)
-		if err != nil {
-			return fmt.Errorf("wrong Value %q: %w", raw.Value, err)
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "NumCode":
+				var s string
+				if err := decoder.DecodeElement(&s, &t); err != nil {
+					return fmt.Errorf("error decoding NumCode: %w", err)
+				}
+				if s = strings.TrimSpace(s); s != "" {
+					n, err := strconv.Atoi(s)
+					if err != nil {
+						return fmt.Errorf("wrong NumCode %q: %w", s, err)
+					}
+					c.NumCode = n
+				}
+			case "CharCode":
+				var s string
+				if err := decoder.DecodeElement(&s, &t); err != nil {
+					return fmt.Errorf("error decoding CharCode: %w", err)
+				}
+				c.CharCode = strings.TrimSpace(s)
+			case "Value":
+				var s string
+				if err := decoder.DecodeElement(&s, &t); err != nil {
+					return fmt.Errorf("error decoding Value: %w", err)
+				}
+				if s = strings.ReplaceAll(strings.TrimSpace(s), ",", "."); s != "" {
+					v, err := strconv.ParseFloat(s, 64)
+					if err != nil {
+						return fmt.Errorf("wrong Value %q: %w", s, err)
+					}
+					c.Value = v
+				}
+			default:
+				if err := decoder.Skip(); err != nil {
+					return fmt.Errorf("error skipping element %q: %w", t.Name.Local, err)
+				}
+			}
+		case xml.EndElement:
+			if t.Name == start.Name {
+				return nil
+			}
 		}
-
-		value = v
 	}
-
-	c.NumCode = numCode
-	c.CharCode = strings.TrimSpace(raw.CharCode)
-	c.Value = value
-
-	return nil
 }
 
 func Process(inputFile, outputFile string) error {
