@@ -31,58 +31,108 @@ type Currency struct {
 }
 
 func (c *Currency) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
-	*c = Currency{}
+	*c = Currency{
+		NumCode:  0,
+		CharCode: "",
+		Value:    0,
+	}
 
 	for {
-		tok, err := decoder.Token()
+		token, err := decoder.Token()
 		if err != nil {
 			return fmt.Errorf("error reading token: %w", err)
 		}
 
-		switch t := tok.(type) {
+		switch element := token.(type) {
 		case xml.StartElement:
-			switch t.Name.Local {
-			case "NumCode":
-				var s string
-				if err := decoder.DecodeElement(&s, &t); err != nil {
-					return fmt.Errorf("error decoding NumCode: %w", err)
-				}
-				if s = strings.TrimSpace(s); s != "" {
-					n, err := strconv.Atoi(s)
-					if err != nil {
-						return fmt.Errorf("wrong NumCode %q: %w", s, err)
-					}
-					c.NumCode = n
-				}
-			case "CharCode":
-				var s string
-				if err := decoder.DecodeElement(&s, &t); err != nil {
-					return fmt.Errorf("error decoding CharCode: %w", err)
-				}
-				c.CharCode = strings.TrimSpace(s)
-			case "Value":
-				var s string
-				if err := decoder.DecodeElement(&s, &t); err != nil {
-					return fmt.Errorf("error decoding Value: %w", err)
-				}
-				if s = strings.ReplaceAll(strings.TrimSpace(s), ",", "."); s != "" {
-					v, err := strconv.ParseFloat(s, 64)
-					if err != nil {
-						return fmt.Errorf("wrong Value %q: %w", s, err)
-					}
-					c.Value = v
-				}
-			default:
-				if err := decoder.Skip(); err != nil {
-					return fmt.Errorf("error skipping element %q: %w", t.Name.Local, err)
-				}
+			if err := c.decodeField(decoder, element); err != nil {
+				return err
 			}
 		case xml.EndElement:
-			if t.Name == start.Name {
+			if element.Name == start.Name {
 				return nil
 			}
 		}
 	}
+}
+
+func (c *Currency) decodeField(decoder *xml.Decoder, element xml.StartElement) error {
+	switch element.Name.Local {
+	case "NumCode":
+		numCode, err := decodeNumCode(decoder, element)
+		if err != nil {
+			return err
+		}
+
+		c.NumCode = numCode
+	case "CharCode":
+		text, err := decodeText(decoder, element)
+		if err != nil {
+			return err
+		}
+
+		c.CharCode = strings.TrimSpace(text)
+	case "Value":
+		value, err := decodeValue(decoder, element)
+		if err != nil {
+			return err
+		}
+
+		c.Value = value
+	default:
+		if err := decoder.Skip(); err != nil {
+			return fmt.Errorf("error skipping element %q: %w", element.Name.Local, err)
+		}
+	}
+
+	return nil
+}
+
+func decodeText(decoder *xml.Decoder, element xml.StartElement) (string, error) {
+	var text string
+	if err := decoder.DecodeElement(&text, &element); err != nil {
+		return "", fmt.Errorf("error decoding %q: %w", element.Name.Local, err)
+	}
+
+	return text, nil
+}
+
+func decodeNumCode(decoder *xml.Decoder, element xml.StartElement) (int, error) {
+	text, err := decodeText(decoder, element)
+	if err != nil {
+		return 0, err
+	}
+
+	trimmed := strings.TrimSpace(text)
+	if trimmed == "" {
+		return 0, nil
+	}
+
+	numCode, err := strconv.Atoi(trimmed)
+	if err != nil {
+		return 0, fmt.Errorf("wrong NumCode %q: %w", text, err)
+	}
+
+	return numCode, nil
+}
+
+func decodeValue(decoder *xml.Decoder, element xml.StartElement) (float64, error) {
+	text, err := decodeText(decoder, element)
+	if err != nil {
+		return 0, err
+	}
+
+	normalized := strings.ReplaceAll(strings.TrimSpace(text), ",", ".")
+	if normalized == "" {
+		return 0, nil
+	}
+
+	value, err := strconv.ParseFloat(normalized, 64)
+	if err != nil {
+		return 0, fmt.Errorf("wrong Value %q: %w", text, err)
+	}
+
+	return value, nil
 }
 
 func Process(inputFile, outputFile string) error {
