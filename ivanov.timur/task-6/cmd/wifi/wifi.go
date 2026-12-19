@@ -15,8 +15,8 @@ type WiFiService struct {
 	WiFi WiFiHandle
 }
 
-func New(wifi WiFiHandle) WiFiService {
-	return WiFiService{WiFi: wifi}
+func New(handle WiFiHandle) WiFiService {
+	return WiFiService{WiFi: handle}
 }
 
 func (service WiFiService) GetAddresses() ([]net.HardwareAddr, error) {
