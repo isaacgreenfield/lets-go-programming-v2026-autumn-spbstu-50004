@@ -1,4 +1,4 @@
-package db
+package serivce
 
 import (
 	"database/sql"
