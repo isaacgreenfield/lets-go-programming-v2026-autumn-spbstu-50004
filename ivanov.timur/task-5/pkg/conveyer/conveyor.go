@@ -9,7 +9,7 @@ import (
 const Undefined = "undefined"
 
 var (
-	ErrChanNotFound = errors.New("channel not found")
+	ErrChanNotFound = errors.New("chan not found")
 	ErrClosed       = errors.New("conveyor is closed")
 	ErrAlreadyRun   = errors.New("conveyor is already running or closed")
 )
