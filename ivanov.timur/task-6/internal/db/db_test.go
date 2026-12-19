@@ -1,18 +1,27 @@
 package db_test
 
 import (
-	"errors"
 	"testing"
-
-	service "task-6/internal/db"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
+
+	db "task-6/internal/db"
+)
+
+type sentinelError string
+
+func (e sentinelError) Error() string {
+	return string(e)
+}
+
+const (
+	errQuery sentinelError = "query error"
+	errRows  sentinelError = "rows error"
 )
 
 func TestDBService_GetNames(t *testing.T) {
-	queryErr := errors.New("query error")
-	rowsErr := errors.New("rows error")
+	t.Parallel()
 
 	testTable := []struct {
 		name        string
@@ -42,9 +51,9 @@ func TestDBService_GetNames(t *testing.T) {
 		{
 			name: "query error",
 			setupMock: func(mock sqlmock.Sqlmock) {
-				mock.ExpectQuery("^SELECT name FROM users$").WillReturnError(queryErr)
+				mock.ExpectQuery("^SELECT name FROM users$").WillReturnError(errQuery)
 			},
-			errExpected: queryErr,
+			errExpected: errQuery,
 		},
 		{
 			name: "scan error on nil value",
@@ -59,19 +68,22 @@ func TestDBService_GetNames(t *testing.T) {
 			setupMock: func(mock sqlmock.Sqlmock) {
 				rows := sqlmock.NewRows([]string{"name"}).
 					AddRow("Ivan").
-					RowError(0, rowsErr)
+					RowError(0, errRows)
 				mock.ExpectQuery("^SELECT name FROM users$").WillReturnRows(rows)
 			},
-			errExpected: rowsErr,
+			errExpected: errRows,
 		},
 	}
 
 	for _, tc := range testTable {
 		t.Run(tc.name, func(t *testing.T) {
-			mockDB, mock, err := sqlmock.New()
-			require.NoError(t, err)
+			t.Parallel()
 
-			dbService := service.New(mockDB)
+			mockDB, mock, mockErr := sqlmock.New()
+			require.NoError(t, mockErr)
+
+			dbService := db.New(mockDB)
+
 			tc.setupMock(mock)
 
 			names, err := dbService.GetNames()
@@ -80,6 +92,7 @@ func TestDBService_GetNames(t *testing.T) {
 				require.ErrorIs(t, err, tc.errExpected)
 				require.Nil(t, names)
 				require.NoError(t, mock.ExpectationsWereMet())
+
 				return
 			}
 
@@ -88,6 +101,7 @@ func TestDBService_GetNames(t *testing.T) {
 				require.Contains(t, err.Error(), "rows scanning")
 				require.Nil(t, names)
 				require.NoError(t, mock.ExpectationsWereMet())
+
 				return
 			}
 
@@ -99,8 +113,7 @@ func TestDBService_GetNames(t *testing.T) {
 }
 
 func TestDBService_GetUniqueNames(t *testing.T) {
-	queryErr := errors.New("query error")
-	rowsErr := errors.New("rows error")
+	t.Parallel()
 
 	testTable := []struct {
 		name        string
@@ -130,9 +143,9 @@ func TestDBService_GetUniqueNames(t *testing.T) {
 		{
 			name: "query error",
 			setupMock: func(mock sqlmock.Sqlmock) {
-				mock.ExpectQuery("^SELECT DISTINCT name FROM users$").WillReturnError(queryErr)
+				mock.ExpectQuery("^SELECT DISTINCT name FROM users$").WillReturnError(errQuery)
 			},
-			errExpected: queryErr,
+			errExpected: errQuery,
 		},
 		{
 			name: "scan error on nil value",
@@ -147,19 +160,22 @@ func TestDBService_GetUniqueNames(t *testing.T) {
 			setupMock: func(mock sqlmock.Sqlmock) {
 				rows := sqlmock.NewRows([]string{"name"}).
 					AddRow("Ivan").
-					RowError(0, rowsErr)
+					RowError(0, errRows)
 				mock.ExpectQuery("^SELECT DISTINCT name FROM users$").WillReturnRows(rows)
 			},
-			errExpected: rowsErr,
+			errExpected: errRows,
 		},
 	}
 
 	for _, tc := range testTable {
 		t.Run(tc.name, func(t *testing.T) {
-			mockDB, mock, err := sqlmock.New()
-			require.NoError(t, err)
+			t.Parallel()
 
-			dbService := service.New(mockDB)
+			mockDB, mock, mockErr := sqlmock.New()
+			require.NoError(t, mockErr)
+
+			dbService := db.New(mockDB)
+
 			tc.setupMock(mock)
 
 			values, err := dbService.GetUniqueNames()
@@ -168,6 +184,7 @@ func TestDBService_GetUniqueNames(t *testing.T) {
 				require.ErrorIs(t, err, tc.errExpected)
 				require.Nil(t, values)
 				require.NoError(t, mock.ExpectationsWereMet())
+
 				return
 			}
 
@@ -176,6 +193,7 @@ func TestDBService_GetUniqueNames(t *testing.T) {
 				require.Contains(t, err.Error(), "rows scanning")
 				require.Nil(t, values)
 				require.NoError(t, mock.ExpectationsWereMet())
+
 				return
 			}
 

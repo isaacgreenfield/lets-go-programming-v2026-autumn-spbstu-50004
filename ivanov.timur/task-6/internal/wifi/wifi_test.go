@@ -1,7 +1,6 @@
 package wifi_test
 
 import (
-	"errors"
 	"net"
 	"testing"
 
@@ -11,13 +10,21 @@ import (
 	myWifi "task-6/internal/wifi"
 )
 
+type sentinelError string
+
+func (e sentinelError) Error() string {
+	return string(e)
+}
+
+const errInterfaces sentinelError = "interfaces error"
+
 type mockIfaceSpec struct {
 	name string
 	addr string
 }
 
 func TestWiFiService_GetAddresses(t *testing.T) {
-	expectedErr := errors.New("interfaces error")
+	t.Parallel()
 
 	testTable := []struct {
 		name        string
@@ -40,12 +47,14 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 		},
 		{
 			name:        "interfaces error",
-			errExpected: expectedErr,
+			errExpected: errInterfaces,
 		},
 	}
 
 	for _, tc := range testTable {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			mockWifi := NewWiFiHandle(t)
 			wifiService := myWifi.New(mockWifi)
 
@@ -60,6 +69,7 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 			if tc.errExpected != nil {
 				require.ErrorIs(t, err, tc.errExpected)
 				require.Nil(t, actualAddrs)
+
 				return
 			}
 
@@ -70,7 +80,7 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 }
 
 func TestWiFiService_GetNames(t *testing.T) {
-	expectedErr := errors.New("interfaces error")
+	t.Parallel()
 
 	testTable := []struct {
 		name        string
@@ -93,12 +103,14 @@ func TestWiFiService_GetNames(t *testing.T) {
 		},
 		{
 			name:        "interfaces error",
-			errExpected: expectedErr,
+			errExpected: errInterfaces,
 		},
 	}
 
 	for _, tc := range testTable {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
 			mockWifi := NewWiFiHandle(t)
 			wifiService := myWifi.New(mockWifi)
 
@@ -113,6 +125,7 @@ func TestWiFiService_GetNames(t *testing.T) {
 			if tc.errExpected != nil {
 				require.ErrorIs(t, err, tc.errExpected)
 				require.Nil(t, actualNames)
+
 				return
 			}
 
