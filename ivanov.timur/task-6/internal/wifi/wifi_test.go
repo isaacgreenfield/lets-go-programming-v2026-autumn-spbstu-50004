@@ -1,4 +1,4 @@
-package service_test
+package wifi_test
 
 import (
 	"errors"
