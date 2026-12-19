@@ -9,9 +9,9 @@ import (
 const Undefined = "undefined"
 
 var (
-	ErrChanNotFound = errors.New("chan not found")
-	ErrClosed       = errors.New("conveyer is closed")
-	ErrAlreadyRun   = errors.New("conveyer is already running or closed")
+	ErrChanNotFound = errors.New("channel not found")
+	ErrClosed       = errors.New("conveyor is closed")
+	ErrAlreadyRun   = errors.New("conveyor is already running or closed")
 )
 
 type Conveyer struct {
@@ -97,5 +97,32 @@ func (c *Conveyer) RegisterMultiplexer(
 
 	c.handlers = append(c.handlers, func(ctx context.Context) error {
 		return fn(ctx, inChans, outCh)
+	})
+}
+
+func (c *Conveyer) RegisterSeparator(
+	fn func(
+		ctx context.Context,
+		input chan string,
+		outputs []chan string,
+	) error,
+	input string,
+	outputs []string,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	inCh := c.getOrCreateChanLocked(input)
+	outChans := make([]chan string, len(outputs))
+	for i, name := range outputs {
+		outChans[i] = c.getOrCreateChanLocked(name)
+	}
+
+	if fn == nil {
+		return
+	}
+
+	c.handlers = append(c.handlers, func(ctx context.Context) error {
+		return fn(ctx, inCh, outChans)
 	})
 }
