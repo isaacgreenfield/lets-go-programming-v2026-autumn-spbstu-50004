@@ -8,7 +8,7 @@ import (
 	"github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 
-	myWifi "task-6/cmd/wifi"
+	myWifi "task-6/internal/wifi"
 )
 
 type mockIfaceSpec struct {

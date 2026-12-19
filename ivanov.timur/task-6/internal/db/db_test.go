@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	service "task-6/cmd/db"
+	service "task-6/internal/db"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
