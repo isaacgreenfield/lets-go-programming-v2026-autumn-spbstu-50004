@@ -140,20 +140,15 @@ func mockIfaces(t *testing.T, specs []mockIfaceSpec) []*wifi.Interface {
 
 	interfaces := make([]*wifi.Interface, 0, len(specs))
 
-	for i, spec := range specs {
+	for _, spec := range specs {
 		var hwAddr net.HardwareAddr
 		if spec.addr != "" {
 			hwAddr = parseMAC(t, spec.addr)
 		}
 
 		iface := &wifi.Interface{
-			Index:        i + 1,
 			Name:         spec.name,
 			HardwareAddr: hwAddr,
-			PHY:          1,
-			Device:       1,
-			Type:         wifi.InterfaceTypeAPVLAN,
-			Frequency:    0,
 		}
 		interfaces = append(interfaces, iface)
 	}
